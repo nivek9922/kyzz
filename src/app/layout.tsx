@@ -7,13 +7,10 @@ import { Analytics } from "@vercel/analytics/next";
 
 import "./globals.css";
 import { Providers } from "@/components";
-
-const siteUrl =
-  process.env.NEXT_PUBLIC_SITE_URL ??
-  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000');
+import { siteUrl } from "@/lib/site-url";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
+  metadataBase: new URL(siteUrl()),
   title: {
     template: "%s | KYZZ",
     default: "KYZZ — Basics for every you",
