@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import NextAuth from 'next-auth';
 import { authConfig } from './auth.config';
+import { isAiCrawler } from '@/lib/security/ai-crawlers';
 
 const { auth } = NextAuth(authConfig);
 
@@ -8,6 +9,9 @@ const WOMPI_DOMAINS      = 'https://checkout.wompi.co https://sandbox.wompi.co h
 const GA_DOMAINS         = 'https://www.google-analytics.com https://analytics.google.com https://www.googletagmanager.com';
 const CLOUDINARY_DOMAINS = 'https://api.cloudinary.com https://res.cloudinary.com';
 const META_DOMAINS       = 'https://graph.facebook.com';
+
+// robots.txt queda abierto para todos: es donde el rastreador lee que no es bienvenido.
+const ROBOTS_PATH = '/robots.txt';
 
 // CSP estricto (nonce) para la mayoría de páginas
 function buildStrictCsp(nonce: string): string {
@@ -52,11 +56,16 @@ function buildPaymentCsp(): string {
 // y React dev mode necesita eval() para reconstruir call stacks — ambos se
 // bloquean si aplicamos el CSP estricto en desarrollo.
 export const proxy = auth((req) => {
+  const { pathname } = req.nextUrl;
+
+  // Los rastreadores de IA no traen compradores y despiertan la base de datos: se les niega antes de todo.
+  if (pathname !== ROBOTS_PATH && isAiCrawler(req.headers.get('user-agent'))) {
+    return new NextResponse(null, { status: 403 });
+  }
+
   if (process.env.NODE_ENV === 'development') {
     return NextResponse.next();
   }
-
-  const { pathname } = req.nextUrl;
 
   // /orders/[id] y /checkout/ cargan el widget de Wompi que inyecta scripts inline
   const isPaymentPage =
